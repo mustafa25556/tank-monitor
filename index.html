@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>نظام متابعة منسوب السولار</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* Reset & base */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:'Segoe UI', Tahoma, "Noto Naskh Arabic", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial; background:#0a0e1a; color:#fff; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+    a{color:inherit}
+
+    /* Ocean video background */
+    .video-bg{position:fixed;inset:0;z-index:-10;overflow:hidden}
+    .video-bg video{width:100%;height:100%;object-fit:cover;opacity:0.4;filter:blur(1px) brightness(0.7) saturate(1.2)}
+    
+    /* Animated particle background (fallback) */
+    .particles-bg{position:fixed;inset:0;pointer-events:none;z-index:-5;background:radial-gradient(ellipse at center, #1a2332 0%, #0a0e1a 70%)}
+    .particle{position:absolute;background:rgba(100,200,255,0.6);border-radius:50%;animation:float 20s infinite linear}
+    .particle:nth-child(odd){animation-duration:25s;background:rgba(150,220,255,0.4)}
+    .particle:nth-child(3n){animation-duration:30s;background:rgba(80,180,255,0.3)}
+    @keyframes float{0%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-100px) rotate(360deg);opacity:0}}
+
+    /* Gradient overlay */
+    .gradient-overlay{position:fixed;inset:0;background:linear-gradient(135deg, rgba(26,35,50,0.7) 0%, rgba(10,14,26,0.8) 50%, rgba(15,25,40,0.7) 100%);z-index:-4;pointer-events:none}
+
+    /* Floating geometric shapes */
+    .geo-shape{position:fixed;pointer-events:none;z-index:-3;opacity:0.1}
+    .geo-shape.circle{border-radius:50%;background:linear-gradient(45deg, #64c8ff, #3f8fe3)}
+    .geo-shape.triangle{width:0;height:0;background:transparent}
+    .geo-shape.square{background:linear-gradient(45deg, rgba(100,200,255,0.2), rgba(63,143,227,0.1));border-radius:8px}
+
+    /* Header with glassmorphism */
+    header{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(255,255,255,0.08);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.1);box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+    header::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));pointer-events:none}
+    header img{width:70px;height:70px;border-radius:12px;background:linear-gradient(135deg, rgba(100,200,255,0.2), rgba(63,143,227,0.1));padding:8px;object-fit:contain;box-shadow:0 8px 24px rgba(100,200,255,0.3);transition:transform 0.3s ease}
+    header img:hover{transform:scale(1.05) rotate(5deg)}
+    header h1{margin:0;font-size:1.4rem;line-height:1.2;color:#f8fafc;text-shadow:0 2px 8px rgba(0,0,0,0.5);font-weight:700}
+
+    /* Layout */
+    .wrap{max-width:1400px;margin:30px auto;padding:0 20px;display:grid;grid-template-columns:1fr 450px;gap:30px;align-items:start}
+    @media (max-width:1024px){ .wrap{grid-template-columns:1fr;gap:25px;padding:0 15px} }
+    @media (max-width:768px){ .wrap{margin:20px auto;gap:20px;padding:0 12px} }
+
+    /* Enhanced card style with glassmorphism */
+    .card{background:linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border-radius:20px; padding:25px; box-shadow:0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.08); position:relative; overflow:hidden; transition:transform 0.3s ease, box-shadow 0.3s ease}
+    .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)}
+    .card:hover{transform:translateY(-5px);box-shadow:0 25px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.15)}
+    h2{margin:0 0 15px 0;font-size:1.3rem;color:#f1f5f9;font-weight:700;text-shadow:0 2px 4px rgba(0,0,0,0.3)}
+
+    /* Enhanced controls */
+    label{display:block;margin-top:12px;margin-bottom:8px;color:#e2e8f0;font-weight:600;font-size:0.95rem}
+    input[type=number]{width:100%;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.3);color:#fff;font-size:1rem;transition:all 0.3s ease;box-shadow:inset 0 2px 4px rgba(0,0,0,0.2)}
+    input[type=number]:focus{outline:none;border-color:rgba(100,200,255,0.5);box-shadow:0 0 0 3px rgba(100,200,255,0.2), inset 0 2px 4px rgba(0,0,0,0.2)}
+    input[type=range]{width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,0.1);outline:none;transition:all 0.3s ease}
+    input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg, #64c8ff, #3f8fe3);cursor:pointer;box-shadow:0 4px 12px rgba(100,200,255,0.4);transition:transform 0.2s ease}
+    input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+
+    .btns{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+    button{padding:12px 18px;border-radius:12px;border:none;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:10px;font-size:0.95rem;transition:all 0.3s ease;position:relative;overflow:hidden}
+    button::before{content:'';position:absolute;inset:0;background:linear-gradient(45deg, rgba(255,255,255,0.1), transparent);opacity:0;transition:opacity 0.3s ease}
+    button:hover::before{opacity:1}
+    .primary{background:linear-gradient(135deg,#2b9cff,#1765d6);color:#fff;box-shadow:0 8px 20px rgba(23,101,214,0.3)}
+    .primary:hover{transform:translateY(-2px);box-shadow:0 12px 25px rgba(23,101,214,0.4)}
+    .secondary{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.1);box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+    .secondary:hover{background:rgba(255,255,255,0.12);transform:translateY(-2px)}
+
+    /* Enhanced table */
+    table{width:100%;border-collapse:collapse;margin-top:15px;background:rgba(0,0,0,0.2);border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+    th,td{padding:12px 10px;font-size:0.9rem;text-align:center;border-bottom:1px solid rgba(255,255,255,0.05)}
+    thead th{background:rgba(255,255,255,0.05);font-weight:700;color:#e2e8f0}
+    tbody tr{transition:background 0.2s ease}
+    tbody tr:hover{background:rgba(255,255,255,0.05)}
+    .delBtn{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.3);padding:6px 8px;border-radius:6px;font-size:0.8rem}
+    .delBtn:hover{background:rgba(239,68,68,0.3);transform:scale(1.05)}
+
+    /* Enhanced tank SVG */
+    .tank-wrap{display:block;width:100%;position:relative}
+    .tank-wrap::before{content:'';position:absolute;inset:-10px;background:linear-gradient(135deg, rgba(100,200,255,0.1), rgba(63,143,227,0.05));border-radius:20px;z-index:-1;opacity:0.5}
+    svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 20px rgba(0,0,0,0.3))}
+
+    /* Enhanced wave animation */
+    .wave{transform-box:fill-box;transform-origin:0 0;animation:moveWave 8s linear infinite}
+    .wave.slow{animation-duration:12s;opacity:0.8}
+    .wave.fast{animation-duration:6s;opacity:0.9}
+    @keyframes moveWave{0%{transform:translateX(0)}100%{transform:translateX(-360px)}}
+
+    /* Status indicators */
+    .status-indicator{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:8px;animation:pulse 2s infinite}
+    .status-low{background:#ef4444}
+    .status-medium{background:#f59e0b}
+    .status-high{background:#10b981}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+    /* Enhanced error box */
+    #errorBox{display:none;background:linear-gradient(135deg, rgba(239,68,68,0.2), rgba(220,38,38,0.1));color:#fca5a5;padding:15px;border-radius:12px;margin-bottom:15px;font-weight:600;border:1px solid rgba(239,68,68,0.3);box-shadow:0 4px 12px rgba(239,68,68,0.2)}
+
+    /* Floating info cards */
+    .info-card{background:linear-gradient(135deg, rgba(100,200,255,0.1), rgba(63,143,227,0.05));border-radius:12px;padding:15px;margin-top:15px;border:1px solid rgba(100,200,255,0.2);position:relative;overflow:hidden}
+    .info-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg, #64c8ff, #3f8fe3)}
+
+    /* Mobile optimizations */
+    @media (max-width:768px){
+      header{padding:15px;gap:12px}
+      header h1{font-size:1.1rem}
+      header img{width:50px;height:50px}
+      .card{padding:20px;border-radius:16px}
+      h2{font-size:1.1rem}
+      .btns{gap:8px}
+      button{padding:10px 14px;font-size:0.9rem}
+      th,td{padding:8px 6px;font-size:0.85rem}
+    }
+
+    /* Responsive tank */
+    @media (max-width:480px){
+      .tank-wrap{margin:0 -10px}
+    }
+
+    /* Loading animation */
+    .loading{animation:shimmer 2s infinite}
+    @keyframes shimmer{0%{opacity:0.5}50%{opacity:1}100%{opacity:0.5}}
+  </style>
+</head>
+
+<body>
+  <!-- Ocean video background -->
+  <div class="video-bg">
+    <video id="oceanVideo" autoplay muted loop playsinline>
+      <source src="https://cdn.pixabay.com/vimeo/665654151/ocean-waves-119944.mp4?width=1920&hash=b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0" type="video/mp4">
+      <source src="https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4" type="video/mp4">
+      <!-- Fallback animated background -->
+      <div class="particles-bg" id="particlesBg"></div>
+    </video>
+  </div>
+  <div class="gradient-overlay"></div>
+
+  <!-- Floating geometric shapes -->
+  <div class="geo-shape circle" style="width:100px;height:100px;top:10%;left:5%;animation:float 25s infinite linear"></div>
+  <div class="geo-shape square" style="width:60px;height:60px;top:20%;right:10%;animation:float 30s infinite linear"></div>
+  <div class="geo-shape circle" style="width:80px;height:80px;bottom:15%;left:15%;animation:float 35s infinite linear"></div>
+  <div class="geo-shape square" style="width:40px;height:40px;top:60%;right:20%;animation:float 20s infinite linear"></div>
+
+   <header>
+  <img id="logo" alt="شعار شركة فيوتشر للتعدين" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoaiEtj4q3pShSr2lpXbOZTNFVve9ePfGXIFtOJ4PjHVz_NfcPBOzxvNkr1scLJLZnVos&usqp=CAU" />
+  <h1 id="companyName">شركة فيوتشر للتعدين - كسارة السباعية</h1> 
+  <br>
+  <p><b>اعداد: أ/ مصطفي يحيى عوني</b></p>
+</header>
+
+  <main class="wrap" role="main">
+    <div id="errorBox" role="alert"></div>
+
+    <!-- Enhanced Tank display -->
+    <section class="card" aria-label="عرض التانك">
+      <h2>🏗️ العرض التفاعلي</h2>
+      <div class="tank-wrap" role="img" aria-label="رسم توضيحي للتانك">
+        <svg id="tankSvg" viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="tankClip"><ellipse cx="280" cy="120" rx="200" ry="84" /></clipPath>
+            <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="30%" stop-color="#e2e8f0"/>
+              <stop offset="70%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="waterGrad" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#7dd3fc"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge> 
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Enhanced shadow with blur -->
+          <ellipse cx="280" cy="128" rx="210" ry="88" fill="#000" opacity="0.15" filter="url(#glow)"/>
+
+          <!-- Tank body with gradient -->
+          <ellipse cx="280" cy="120" rx="200" ry="84" fill="url(#metal)" stroke="#64748b" stroke-width="3" filter="url(#glow)"/>
+
+          <!-- Water group with enhanced effects -->
+          <g id="waterGroup" clip-path="url(#tankClip)">
+            <rect id="waterRect" x="80" y="200" width="400" height="0" fill="url(#waterGrad)" opacity="0.95"></rect>
+
+            <!-- Enhanced wave wrapper -->
+            <g id="waveWrapper" transform="translate(0,0)">
+              <path id="wave1" class="wave fast" d="M0 200 Q40 185 80 200 T160 200 T240 200 T320 200 T400 200 T480 200 T560 200 T640 200 T720 200 T800 200 V240 H0 Z" fill="#7dd3fc" opacity="0.7" />
+              <path id="wave2" class="wave slow" d="M-40 200 Q40 190 120 200 T280 200 T440 200 T600 200 T760 200 T920 200 T1080 200 V240 H-40 Z" fill="#38bdf8" opacity="0.5" />
+              <path id="wave3" class="wave fast" d="M-80 200 Q60 195 200 200 T520 200 T840 200 T1160 200 V240 H-80 Z" fill="#0ea5e9" opacity="0.3" />
+            </g>
+          </g>
+
+          <!-- Enhanced water surface line -->
+          <line id="waterLine" x1="80" x2="480" y1="200" y2="200" stroke="#0c4a6e" stroke-width="2" opacity="0.8"/>
+          <text id="waterLabel" x="280" y="190" text-anchor="middle" font-size="16" fill="#0c4a6e" font-weight="bold"></text>
+        </svg>
+      </div>
+
+      <div class="info-card">
+        <p style="margin:0;color:rgba(235,245,255,0.9);display:flex;align-items:center">
+          💧 السعة الكلية: <strong id="totalLiters" class="loading">--</strong> لتر
+          <span id="statusIndicator" class="status-indicator status-medium"></span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Enhanced Controls -->
+    <aside class="card controls" aria-label="أدوات النظام">
+      <h2>⚙️ لوحة التحكم الذكية</h2>
+
+      <label for="levelInput">📏 المنسوب (سنتيمتر)</label>
+      <input id="levelInput" type="number" min="0" max="167" value="80" aria-label="المنسوب سنتيمتر">
+
+      <label for="levelRange">🎚️ التحكم السريع</label>
+      <input id="levelRange" type="range" min="0" max="167" value="80" aria-label="مؤشر المنسوب">
+
+      <div class="info-card">
+        <p style="margin:0;display:flex;align-items:center;justify-content:space-between">
+          <span>💧 اللترات الحالية:</span>
+          <strong id="liters" class="loading">--</strong> لتر
+        </p>
+      </div>
+
+      <div class="btns" role="group">
+        <button id="saveBtn" class="primary" title="حفظ القراءة">💾 حفظ القراءة</button>
+        <button id="exportBtn" class="secondary" title="تصدير CSV">📊 تصدير البيانات</button>
+        <button id="clearBtn" class="secondary" title="مسح السجل">🗑️ مسح السجل</button>
+      </div>
+
+      <div style="margin-top:20px">
+        <h3 style="margin:0 0 10px 0;color:#e2e8f0;font-size:1rem">📋 سجل القراءات</h3>
+        <table id="logTable" aria-label="سجل القراءات">
+          <thead>
+            <tr><th>📅 التاريخ</th><th>📏 المنسوب (سم)</th><th>💧 اللترات</th><th>🗑️</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // Initialize ocean video background
+    function initOceanVideo() {
+      const video = document.getElementById('oceanVideo');
+      const particlesBg = document.getElementById('particlesBg');
+      
+      if(video) {
+        // Handle video load success
+        video.addEventListener('loadeddata', () => {
+          console.log('🌊 فيديو البحر تم تحميله بنجاح');
+          if(particlesBg) particlesBg.style.display = 'none';
+        });
+        
+        // Handle video load error - fallback to particles
+        video.addEventListener('error', () => {
+          console.log('⚠️ فشل تحميل فيديو البحر - استخدام الخلفية المتحركة');
+          video.style.display = 'none';
+          createParticles();
+        });
+        
+        // Ensure video plays on mobile
+        video.addEventListener('canplay', () => {
+          video.play().catch(() => {
+            console.log('📱 تشغيل الفيديو يتطلب تفاعل المستخدم');
+          });
+        });
+      } else {
+        createParticles();
+      }
+    }
+
+    // Create floating particles (fallback)
+    function createParticles() {
+      const particlesBg = document.getElementById('particlesBg');
+      if(!particlesBg) return;
+      
+      particlesBg.style.display = 'block';
+      const particleCount = window.innerWidth < 768 ? 15 : 25;
+      
+      for(let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.width = particle.style.height = (Math.random() * 4 + 2) + 'px';
+        particle.style.animationDelay = Math.random() * 20 + 's';
+        particle.style.animationDuration = (Math.random() * 15 + 20) + 's';
+        particlesBg.appendChild(particle);
+      }
+    }
+
+    (function(){
+      document.addEventListener('DOMContentLoaded', init);
+
+      function init(){
+        try{
+          // Create animated background
+          createParticles();
+          
+          // Initialize ocean video background
+          initOceanVideo();
+
+          // Tank physical dimensions (meters)
+          const LENGTH_M = 9.05, WIDTH_M = 2.67, HEIGHT_M = 1.67;
+          const a = WIDTH_M / 2, b = HEIGHT_M / 2;
+          const MAX_CM = Math.round(HEIGHT_M * 100);
+
+          // DOM elements
+          const totalLitersEl = document.getElementById('totalLiters');
+          const levelInput = document.getElementById('levelInput');
+          const levelRange = document.getElementById('levelRange');
+          const litersSpan = document.getElementById('liters');
+          const waterRect = document.getElementById('waterRect');
+          const waterLine = document.getElementById('waterLine');
+          const waterLabel = document.getElementById('waterLabel');
+          const waveWrapper = document.getElementById('waveWrapper');
+          const errorBox = document.getElementById('errorBox');
+          const logTableBody = document.querySelector('#logTable tbody');
+          const statusIndicator = document.getElementById('statusIndicator');
+
+          if(!totalLitersEl || !levelInput || !levelRange || !litersSpan || !waterRect || !waveWrapper){
+            showError('فشل تحميل عناصر الواجهة — أعد تحميل الصفحة.');
+            console.error('Missing DOM elements');
+            return;
+          }
+
+          // compute total liters
+          const totalLiters = Math.PI * a * b * LENGTH_M * 1000;
+          totalLitersEl.textContent = Math.round(totalLiters).toLocaleString('ar-EG');
+          totalLitersEl.classList.remove('loading');
+
+          // compute function using ellipse segment area
+          function computeLiters(levelCm){
+            const level = Math.max(0, Math.min(MAX_CM, Number(levelCm)));
+            const h = level/100; // meters
+            const y = -b + h;
+            const ratio = Math.max(-1, Math.min(1, y / b));
+            const area = a * b * (Math.asin(ratio) + Math.PI/2) + a * y * Math.sqrt(Math.max(0, 1 - (y*y)/(b*b)));
+            const volumeM3 = Math.max(0, area * LENGTH_M);
+            return volumeM3 * 1000;
+          }
+
+          // update status indicator
+          function updateStatus(levelCm) {
+            const percentage = (levelCm / MAX_CM) * 100;
+            statusIndicator.className = 'status-indicator ';
+            if(percentage < 25) {
+              statusIndicator.className += 'status-low';
+            } else if(percentage < 75) {
+              statusIndicator.className += 'status-medium';
+            } else {
+              statusIndicator.className += 'status-high';
+            }
+          }
+
+          // update visuals with enhanced effects
+          function updateTank(levelCm){
+            try{
+              const liters = computeLiters(levelCm);
+              litersSpan.textContent = Number(liters).toFixed(1);
+              litersSpan.classList.remove('loading');
+
+              updateStatus(levelCm);
+
+              const tankCy = 120, visualB = 84;
+              const fillHeightPx = (Math.max(0, Math.min(MAX_CM, Number(levelCm))) / MAX_CM) * (2 * visualB);
+              const fillTop = tankCy + visualB - fillHeightPx;
+
+              waterRect.setAttribute('y', Math.round(fillTop));
+              waterRect.setAttribute('height', Math.round(tankCy + visualB - fillTop));
+
+              // Enhanced wave positioning
+              const baseline = 200;
+              const dy = fillTop - baseline;
+              waveWrapper.setAttribute('transform', `translate(0, ${dy})`);
+
+              waterLine.setAttribute('y1', Math.round(fillTop));
+              waterLine.setAttribute('y2', Math.round(fillTop));
+
+              waterLabel.setAttribute('y', Math.round(fillTop - 15));
+              waterLabel.textContent = `${Number(liters).toFixed(1)} لتر`;
+
+              clearError();
+            }catch(e){
+              console.error('updateTank error', e);
+              showError('خطأ أثناء تحديث التانك — انظر Console.');
+            }
+          }
+
+          // sync inputs with smooth transitions
+          function syncInputs(value){
+            levelInput.value = value;
+            levelRange.value = value;
+            updateTank(value);
+          }
+
+          levelInput.addEventListener('input', e => syncInputs(Number(e.target.value || 0)));
+          levelRange.addEventListener('input', e => syncInputs(Number(e.target.value || 0)));
+
+          // init value
+          syncInputs(80);
+
+          // readings storage
+          let readings = [];
+          try{ readings = JSON.parse(localStorage.getItem('tankReadings') || '[]'); if(!Array.isArray(readings)) readings = []; }catch(e){ readings = []; }
+
+          function renderTable(){
+            logTableBody.innerHTML = '';
+            readings.forEach((r,i)=>{
+              const tr = document.createElement('tr');
+              tr.innerHTML = `<td>${r.date}</td><td>${r.level}</td><td>${r.liters}</td><td><button data-i="${i}" class="delBtn" title="حذف">✖</button></td>`;
+              logTableBody.appendChild(tr);
+            });
+            try{ localStorage.setItem('tankReadings', JSON.stringify(readings)); }catch(e){ console.warn('localStorage save failed', e); }
+          }
+
+          // event delegation for delete
+          logTableBody.addEventListener('click', function(e){
+            if(e.target && e.target.matches('button.delBtn')){
+              const idx = Number(e.target.getAttribute('data-i'));
+              if(!isNaN(idx)){ readings.splice(idx,1); renderTable(); }
+            }
+          });
+
+          document.getElementById('saveBtn').addEventListener('click', ()=>{
+            const now = new Date();
+            const entry = { date: now.toLocaleString('ar-EG'), level: levelInput.value, liters: computeLiters(Number(levelInput.value)).toFixed(1) };
+            readings.push(entry); renderTable();
+          });
+
+          document.getElementById('exportBtn').addEventListener('click', ()=>{
+            if(readings.length === 0){ showError('لا توجد قراءات للتصدير.'); return; }
+            
+            // Create Excel-compatible HTML table
+            let excelContent = `
+              <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+              <head>
+                <meta charset="utf-8">
+                <meta name="ProgId" content="Excel.Sheet">
+                <meta name="Generator" content="Microsoft Excel 15">
+                <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>قراءات التانك</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+                <style>
+                  table { border-collapse: collapse; width: 100%; }
+                  th, td { border: 1px solid #000; padding: 8px; text-align: center; }
+                  th { background-color: #f0f0f0; font-weight: bold; }
+                </style>
+              </head>
+              <body>
+                <table>
+                  <tr>
+                    <th>التاريخ والوقت</th>
+                    <th>المنسوب (سم)</th>
+                    <th>الكمية (لتر)</th>
+                  </tr>`;
+            
+            readings.forEach(r => {
+              excelContent += `<tr><td>${r.date}</td><td>${r.level}</td><td>${r.liters}</td></tr>`;
+            });
+            
+            excelContent += `
+                </table>
+              </body>
+              </html>`;
+            
+            // Create blob with proper Excel MIME type
+            const blob = new Blob(['\ufeff' + excelContent], {
+              type: 'application/vnd.ms-excel;charset=utf-8;'
+            });
+            
+            // Create download link
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `قراءات_التانك_${new Date().toLocaleDateString('ar-EG').replace(/\//g, '-')}.xls`;
+            a.style.display = 'none';
+            
+            // Trigger download
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup
+            setTimeout(() => {
+              URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+            }, 1000);
+            
+            // Show success message
+            const successMsg = document.createElement('div');
+            successMsg.style.cssText = 'position:fixed;top:20px;right:20px;background:linear-gradient(135deg,#10b981,#059669);color:white;padding:15px 20px;border-radius:12px;box-shadow:0 8px 20px rgba(16,185,129,0.3);z-index:1000;font-weight:600;';
+            successMsg.textContent = '✅ تم تصدير البيانات بنجاح!';
+            document.body.appendChild(successMsg);
+            
+            setTimeout(() => {
+              if(document.body.contains(successMsg)) {
+                document.body.removeChild(successMsg);
+              }
+            }, 3000);
+          });
+
+          document.getElementById('clearBtn').addEventListener('click', ()=>{
+            if(!confirm('هل تود مسح سجل القراءات؟')) return;
+            readings = []; renderTable();
+          });
+
+          renderTable();
+
+          // Enhanced keyboard controls
+          levelRange.addEventListener('keydown', (e)=>{
+            if(e.key === 'ArrowUp' || e.key === 'ArrowRight'){ e.preventDefault(); let v = Number(levelRange.value)+1; if(v <= Number(levelRange.max)) syncInputs(v); }
+            if(e.key === 'ArrowDown' || e.key === 'ArrowLeft'){ e.preventDefault(); let v = Number(levelRange.value)-1; if(v >= Number(levelRange.min)) syncInputs(v); }
+          });
+
+          // Enhanced error handling
+          function showError(msg){ 
+            if(errorBox){ 
+              errorBox.style.display='block'; 
+              errorBox.textContent = '⚠️ ' + msg;
+              setTimeout(() => clearError(), 5000);
+            } 
+          }
+          function clearError(){ if(errorBox){ errorBox.style.display='none'; errorBox.textContent=''; } }
+
+          // Enhanced console output
+          console.log('🌊 نظام مراقبة التانك المتطور جاهز!');
+          console.log('📊 فحص الأحجام:', {
+            فارغ: computeLiters(0).toFixed(1) + ' لتر', 
+            نصف: computeLiters(Math.round(MAX_CM/2)).toFixed(1) + ' لتر', 
+            ممتلئ: computeLiters(MAX_CM).toFixed(1) + ' لتر'
+          });
+
+        }catch(e){
+          console.error('Initialization failed', e);
+          const ebox = document.getElementById('errorBox'); 
+          if(ebox){ 
+            ebox.style.display='block'; 
+            ebox.textContent='⚠️ فشل تهيئة الواجهة - افتح Console للمزيد.' 
+          }
+        }
+      }
+    })();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'982a2339b1ffa7d5',t:'MTc1ODQ2MzczOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
